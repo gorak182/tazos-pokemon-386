@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tazos Pokemon 386</title>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0b1224; touch-action: none; font-family: Arial, sans-serif; }
+    #unity-canvas { width: 100%; height: 100%; display: block; background: #0b1224; touch-action: none; }
+    #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #ffd428; background: radial-gradient(circle, #182b5c 0%, #090e1c 100%); z-index: 10; }
+    #bar-bg { width: min(320px, 80vw); height: 20px; border: 2px solid #ffd428; border-radius: 12px; overflow: hidden; margin-top: 14px; background: #0e162c; }
+    #bar-fill { width: 0%; height: 100%; background: linear-gradient(90deg, #ff3b30, #ffd428); transition: width 0.15s; }
+  </style>
+</head>
+<body>
+  <div id="loading">
+    <h2 style="margin:0;text-align:center;">TAZOS POKEMON 386 (GEN 1-3)</h2>
+    <p style="margin:6px 0 0;color:#bcd4ff;font-size:14px;">Cargando juego de navegador...</p>
+    <div id="bar-bg"><div id="bar-fill"></div></div>
+  </div>
+  <canvas id="unity-canvas" tabindex="-1"></canvas>
+  <script src="Build/WebBuild.loader.js"></script>
+  <script>
+    createUnityInstance(document.querySelector("#unity-canvas"), {
+      dataUrl: "Build/WebBuild.data.unityweb",
+      frameworkUrl: "Build/WebBuild.framework.js.unityweb",
+      codeUrl: "Build/WebBuild.wasm.unityweb",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "DefaultCompany",
+      productName: "Tazos Pokemon 386",
+      productVersion: "1.0"
+    }, (p) => {
+      document.querySelector("#bar-fill").style.width = Math.round(p * 100) + "%";
+    }).then(() => {
+      document.querySelector("#loading").style.display = "none";
+    }).catch((err) => alert("Error al iniciar WebGL: " + err));
+  </script>
+</body>
+</html>

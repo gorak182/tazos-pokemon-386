@@ -1,0 +1,8 @@
+services:
+  - type: web
+    name: tazos-pokemon-386
+    env: node
+    plan: free
+    buildCommand: cd ServidorOnline && npm install
+    startCommand: cd ServidorOnline && node server.js
+    healthCheckPath: /health
