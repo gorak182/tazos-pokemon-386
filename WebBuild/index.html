@@ -76,6 +76,10 @@
             emitState();
           }
         },
+        flush: function() {
+          emitState();
+          if (currentUser) loadCloud();
+        },
         loginGoogle: async function() {
           if (!sb) { alert("Configura SUPABASE_URL y SUPABASE_PUBLISHABLE_KEY en Render para activar el Login con Google."); return; }
           await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } });
@@ -105,9 +109,9 @@
   <script src="Build/WebBuild.loader.js"></script>
   <script>
     createUnityInstance(document.querySelector("#unity-canvas"), {
-      dataUrl: "Build/WebBuild.data.unityweb",
-      frameworkUrl: "Build/WebBuild.framework.js.unityweb",
-      codeUrl: "Build/WebBuild.wasm.unityweb",
+      dataUrl: "Build/WebBuild.data.gz",
+      frameworkUrl: "Build/WebBuild.framework.js.gz",
+      codeUrl: "Build/WebBuild.wasm.gz",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "DefaultCompany",
       productName: "Tazos Pokemon 386",
@@ -117,7 +121,12 @@
     }).then((inst) => {
       window._tazosUnity = inst;
       document.querySelector("#loading").style.display = "none";
-    }).catch((err) => alert("Error al iniciar WebGL: " + err));
+      if (window.TazosAuth && window.TazosAuth.flush) window.TazosAuth.flush();
+    }).catch((err) => {
+      console.error("Error al iniciar WebGL:", err);
+      var p = document.querySelector("#loading p");
+      if (p) p.textContent = "Error al iniciar WebGL: " + err;
+    });
   </script>
 </body>
 </html>
