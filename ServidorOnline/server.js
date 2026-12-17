@@ -34,6 +34,16 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  if (urlPath === "/config.js") {
+    const cfg = {
+      supabaseUrl: process.env.SUPABASE_URL || "",
+      supabaseKey: process.env.SUPABASE_PUBLISHABLE_KEY || ""
+    };
+    res.writeHead(200, { "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "no-store" });
+    res.end("window.TAZOS_CONFIG = " + JSON.stringify(cfg) + ";");
+    return;
+  }
+
   if (fs.existsSync(WEB_DIR)) {
     let rel = urlPath === "/" ? "/index.html" : urlPath;
     const safePath = path.normalize(rel).replace(/^(\.\.[/\\])+/, "");

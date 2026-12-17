@@ -11,6 +11,8 @@
     #bar-bg { width: min(320px, 80vw); height: 20px; border: 2px solid #ffd428; border-radius: 12px; overflow: hidden; margin-top: 14px; background: #0e162c; }
     #bar-fill { width: 0%; height: 100%; background: linear-gradient(90deg, #ff3b30, #ffd428); transition: width 0.15s; }
   </style>
+  <script src="/config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
 </head>
 <body>
   <div id="loading">
@@ -19,6 +21,87 @@
     <div id="bar-bg"><div id="bar-fill"></div></div>
   </div>
   <canvas id="unity-canvas" tabindex="-1"></canvas>
+  <script>
+    window._tazosUnity = null;
+    window.TazosAuth = (function() {
+      var sb = null, objName = "", currentUser = null;
+
+      function send(method, payload) {
+        if (window._tazosUnity && objName) {
+          try { window._tazosUnity.SendMessage(objName, method, payload || ""); } catch (e) {}
+        }
+      }
+
+      function emitState() {
+        var name = "";
+        if (currentUser) {
+          name = (currentUser.user_metadata && (currentUser.user_metadata.full_name || currentUser.user_metadata.name)) || currentUser.email || "Jugador";
+        }
+        send("OnAuthStateChanged", JSON.stringify({
+          configured: !!sb,
+          loggedIn: !!currentUser,
+          email: currentUser ? (currentUser.email || "") : "",
+          name: name
+        }));
+      }
+
+      async function loadCloud() {
+        if (!sb || !currentUser) return;
+        try {
+          var res = await sb.from("perfiles_tazos").select("progreso").eq("user_id", currentUser.id).maybeSingle();
+          if (res && res.data && res.data.progreso && Object.keys(res.data.progreso).length > 0) {
+            send("OnCloudSaveLoaded", JSON.stringify(res.data.progreso));
+          }
+        } catch (e) { console.warn("Error cargando nube:", e); }
+      }
+
+      return {
+        init: async function(unityObj) {
+          objName = unityObj;
+          var cfg = window.TAZOS_CONFIG || {};
+          if (!sb && window.supabase && cfg.supabaseUrl && cfg.supabaseKey) {
+            sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
+            sb.auth.onAuthStateChange(function(_ev, session) {
+              currentUser = session ? session.user : null;
+              emitState();
+              if (currentUser) loadCloud();
+            });
+          }
+          if (sb) {
+            var s = await sb.auth.getSession();
+            currentUser = (s && s.data && s.data.session) ? s.data.session.user : null;
+            emitState();
+            if (currentUser) loadCloud();
+          } else {
+            emitState();
+          }
+        },
+        loginGoogle: async function() {
+          if (!sb) { alert("Configura SUPABASE_URL y SUPABASE_PUBLISHABLE_KEY en Render para activar el Login con Google."); return; }
+          await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } });
+        },
+        logout: async function() {
+          if (!sb) return;
+          await sb.auth.signOut();
+          currentUser = null;
+          emitState();
+        },
+        saveCloud: async function(jsonStr) {
+          if (!sb || !currentUser) return;
+          try {
+            var data = JSON.parse(jsonStr);
+            var nombre = (currentUser.user_metadata && (currentUser.user_metadata.full_name || currentUser.user_metadata.name)) || currentUser.email || "Jugador";
+            await sb.from("perfiles_tazos").upsert({
+              user_id: currentUser.id,
+              nombre: nombre,
+              progreso: data,
+              updated_at: new Date().toISOString()
+            }, { onConflict: "user_id" });
+          } catch (e) { console.warn("Error guardando nube:", e); }
+        }
+      };
+    })();
+  </script>
   <script src="Build/WebBuild.loader.js"></script>
   <script>
     createUnityInstance(document.querySelector("#unity-canvas"), {
@@ -31,7 +114,8 @@
       productVersion: "1.0"
     }, (p) => {
       document.querySelector("#bar-fill").style.width = Math.round(p * 100) + "%";
-    }).then(() => {
+    }).then((inst) => {
+      window._tazosUnity = inst;
       document.querySelector("#loading").style.display = "none";
     }).catch((err) => alert("Error al iniciar WebGL: " + err));
   </script>
